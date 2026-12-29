@@ -1,57 +1,62 @@
-Add RPi-Monitor into repository list: 
+# Install RPi-Monitor to show Wi-Fi stats
 
-    sudo wget http://goo.gl/vewCLL -O /etc/apt/sources.list.d/rpimonitor.list
+[RPi-Monitor](https://github.com/XavierBerger/RPi-Monitor) shows your Raspberry Pi's status and history on a web page. By default it shows Ethernet traffic, and this guide switches it to Wi-Fi.
 
-Install public key to trust RPi-Monitor repository:
+*Last checked against the RPi-Monitor README: December 2026.*
 
-    sudo apt-key adv --recv-keys --keyserver keyserver.ubuntu.com 2C0D3C0F 
+RPi-Monitor now has its own install script. The older instructions used `apt-key`, which Trixie no longer includes.
 
-Update and install RPi-Monitor:
+## Remove an old version
 
-    sudo apt-get update
-    sudo apt-get install -y rpimonitor
+Skip this if you have never installed RPi-Monitor.
 
-Upgrade RPi-Monitor:
+The new script won't run while the old package is installed. Back up your settings, then remove the package and its repository:
 
-    sudo apt-get update
-    sudo apt-get upgrade
+```
+sudo cp -a /etc/rpimonitor ~/rpimonitor-backup
+sudo apt remove rpimonitor
+sudo rm -f /etc/apt/sources.list.d/rpimonitor.list
+sudo apt update
+```
 
+## Install or update
 
-Update information about upgradable packages:
+```
+sudo apt install curl jq unzip
+curl -fsSL https://raw.githubusercontent.com/RPi-Monitor/RPi-Monitor/main/install.sh | sudo bash
+```
 
-    sudo /etc/init.d/rpimonitor update
-  
-Edit network.conf to show wifi only:
+Run the second command again whenever you want to update. It keeps your settings.
 
-    sudo nano /etc/rpimonitor/template/network.conf
+Open `http://raspberrypi.local:8888/` to check that it works.
 
-Change the file to:
+## Show Wi-Fi instead of Ethernet
 
-    ########################################################################
-    # Graph WLAN
-    ########################################################################
-    dynamic.17.name=wifi_received
-    dynamic.17.source=/sys/class/net/wlan0/statistics/rx_bytes
-    dynamic.17.regexp=(.*)
-    dynamic.17.postprocess=$1*-1
-    dynamic.17.rrd=DERIVE
-    
-    dynamic.18.name=wifi_send
-    dynamic.18.source=/sys/class/net/wlan0/statistics/tx_bytes
-    dynamic.18.regexp=(.*)
-    dynamic.18.postprocess=
-    dynamic.18.rrd=DERIVE
-    
-    web.status.1.content.9.name=WiFi
-    web.status.1.content.9.icon=wifi.png
-    web.status.1.content.9.line.1="WiFi Sent: <b>"+KMG(data.wifi_send)+"<i class='icon-arrow-up'></i></b> Received: <b>"+KMG(Math.abs(data.wifi_received)) + "<i class='icon-arrow-down'></i></b>"
-    
-    web.statistics.1.content.9.name=WiFi
-    web.statistics.1.content.9.graph.1=wifi_send
-    web.statistics.1.content.9.graph.2=wifi_received
-    web.statistics.1.content.9.ds_graph_options.net_send.label=Upload bandwidth (bits)
-    web.statistics.1.content.9.ds_graph_options.net_send.lines={ fill: true }
-    web.statistics.1.content.9.ds_graph_options.net_send.color="#FF7777"
-    web.statistics.1.content.9.ds_graph_options.net_received.label=Download bandwidth (bits)
-    web.statistics.1.content.9.ds_graph_options.net_received.lines={ fill: true }
-    web.statistics.1.content.9.ds_graph_options.net_received.color="#77FF77"
+RPi-Monitor comes with a Wi-Fi template, so you only need to turn it on:
+
+```
+sudo nano /etc/rpimonitor/data.conf
+```
+
+Add a `#` to the start of the network line, and remove the `#` from the wlan line:
+
+```
+#include=/etc/rpimonitor/template/network.conf
+include=/etc/rpimonitor/template/wlan.conf
+```
+
+To show both, leave both lines without a `#`.
+
+Restart RPi-Monitor:
+
+```
+sudo systemctl restart rpimonitord
+```
+
+If the figures stay at zero, check the name of your Wi-Fi connection:
+
+```
+ls /sys/class/net
+```
+
+If it isn't `wlan0`, change `wlan0` to match in `/etc/rpimonitor/template/wlan.conf` and restart again.

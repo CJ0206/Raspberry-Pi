@@ -1,35 +1,37 @@
-#!/usr/bin/python
-import RPi.GPIO as GPIO
-import time
+#!/usr/bin/env python3
+"""Run through the relays, on then off, reversing direction each time.
 
-GPIO.setmode(GPIO.BCM)
+Press Ctrl + C to exit.
+"""
+from time import sleep
 
-# Init list with pin numbers
-pinList = [2, 3, 4, 17]
+from gpiozero import OutputDevice
 
-# Loop through pins and set mode and state to 'high'
-for i in pinList:
-    GPIO.setup(i, GPIO.OUT)
-    GPIO.output(i, GPIO.HIGH)
+# BCM GPIO numbers wired to IN1, IN2, IN3 and IN4
+PINS = [2, 3, 4, 17]
 
-# Time to sleep between operations in the main loop
-SleepTimeS = 0.1
+# Seconds to wait between steps
+SLEEP_TIME = 0.1
 
-# Main loop
+# These relay boards are "active low": the relay is on when the pin is low.
+# If your board works the other way round, change this to True.
+ACTIVE_HIGH = False
+
+relays = [OutputDevice(pin, active_high=ACTIVE_HIGH) for pin in PINS]
+
 try:
-  while True:
-
-    for i in pinList:
-      GPIO.output(i, GPIO.LOW)
-      time.sleep(SleepTimeS);
-
-    for i in pinList:
-      GPIO.output(i, GPIO.HIGH)
-      time.sleep(SleepTimeS);
-
-    pinList.reverse()
-
-# End program cleanly with keyboard
+    while True:
+        for relay in relays:
+            relay.on()
+            sleep(SLEEP_TIME)
+        for relay in relays:
+            relay.off()
+            sleep(SLEEP_TIME)
+        relays.reverse()
 except KeyboardInterrupt:
-    print "Good bye!"
-    GPIO.cleanup()
+    pass
+finally:
+    for relay in relays:
+        relay.off()
+        relay.close()
+    print("Goodbye!")

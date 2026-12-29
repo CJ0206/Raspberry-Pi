@@ -1,17 +1,30 @@
-#!/usr/bin/python
-from gpiozero import Button
+#!/usr/bin/env python3
+"""Take a photo when a button is pressed, using gpiozero."""
+import subprocess
+from datetime import datetime
+from pathlib import Path
 from signal import pause
-import os
 
-# Set what to do when button is pressed 
+from gpiozero import Button
+
+PHOTO_DIR = Path.home() / "webcam"
+OVERLAY = Path(__file__).resolve().parent / "christmas.png"
+
+
 def take_photo():
-    os.system('fswebcam -r 640x480 -D 5 --no-banner --overlay christmas.png /home/pi/webcam/%d-%m-%Y_%H:%M:%S.jpg -S 2')
+    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    photo = PHOTO_DIR / datetime.now().strftime("%d-%m-%Y_%H-%M-%S.jpg")
+    command = ["fswebcam", "-r", "640x480", "-D", "5", "-S", "2", "--no-banner"]
+    if OVERLAY.exists():
+        command += ["--overlay", str(OVERLAY)]
+    subprocess.run(command + [str(photo)])
 
-# Set Button pin
+
+# BCM GPIO 7 (physical pin 26), with the other side of the button to GND
 button = Button(7)
-
-# Run code when Button is presssed
 button.when_pressed = take_photo
 
-# Loop
-pause()
+try:
+    pause()
+except KeyboardInterrupt:
+    pass

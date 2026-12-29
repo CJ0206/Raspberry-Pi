@@ -1,60 +1,79 @@
-#!/usr/bin/python
-from gpiozero import PWMLED
-from gpiozero import Button
+#!/usr/bin/env python3
+"""Christmas photo booth: press the button, get a countdown and a photo."""
+import os
+import subprocess
+from datetime import datetime
+from pathlib import Path
 from signal import pause
 from time import sleep
+
+from gpiozero import PWMLED, Button
 from PIL import Image
-import glob
-import os
 
-# Define take photo
+# BCM GPIO numbers. Type "pinout" into the terminal to find your pin numbers
+LED_PIN = 15
+BUTTON_PIN = 7
+
+COUNTDOWN = 5
+PHOTO_DIR = Path.home() / "webcam"
+
+# Optional picture frame, kept in the same folder as this script
+OVERLAY = Path(__file__).resolve().parent / "christmas.png"
+
+# Tell people where they can find their photo afterwards
+PHOTO_LOCATION = "XXXXXXX"
+
+
+def show(message):
+    """Clear the screen and print a message in bold."""
+    os.system("clear")
+    print(f"\n\n\n\n\n\033[1m{message}\033[0m")
+
+
+def capture():
+    """Take a photo and return its path, or None if it failed."""
+    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    photo = PHOTO_DIR / datetime.now().strftime("%d-%m-%Y_%H-%M-%S.jpg")
+    command = ["fswebcam", "-r", "640x480", "-S", "2", "--no-banner"]
+    if OVERLAY.exists():
+        command += ["--overlay", str(OVERLAY)]
+    subprocess.run(command + [str(photo)])
+    # Check for the file itself, in case the camera failed without an error
+    return photo if photo.exists() else None
+
+
 def take_photo():
-        os.system('clear')
-        print('\n\n\n\n\n\033[1mWe will take your photo in:')
-        sleep(2)
+    show("We will take your photo in:")
+    sleep(2)
+    for count in range(COUNTDOWN, 0, -1):
+        print(count)
+        sleep(1)
 
-        # Countdown
-        count = 5
-        while count != 0:
-                print(count)
-                sleep(1)
-                count -= 1
-        
-        # Smile
-        os.system('clear')
-        print('\n\n\n\n\n\033[1mSmile!')
-        sleep(2)
-        os.system('clear')
+    show("Smile!")
+    sleep(2)
 
-        #Take Photo
-        os.system('fswebcam -r 640x480 --no-banner --overlay christmas.png /home/pi/webcam/%d-%m-%Y_%H:%M:%S.jpg -S 2')
-        os.system('clear')
+    photo = capture()
+    if photo:
+        Image.open(photo).show()
+        show("Your photo has been saved!\n\n"
+             f"Your photo will be available from {PHOTO_LOCATION}")
+    else:
+        show("Sorry, that didn't work. Please check the camera and try again.")
+    sleep(10)
 
-        # Open image
-        list_of_files = glob.glob('/home/pi/webcam/*.jpg')
-        latest_file = max(list_of_files, key=os.path.getctime)
-        img = Image.open(latest_file)
-        img.show()
+    show("Push button to take photograph")
 
-        # Save message
-        print('\n\n\n\n\n\033[1mYour photo has been saved!\n\nYour photo will be available from XXXXXXX')
-        sleep(10)
 
-        # Reset
-        os.system('clear')
-        print("\n\n\n\n\n\033[1mPush button to take photograph")
+led = PWMLED(LED_PIN)
+button = Button(BUTTON_PIN)
 
-# Define LED and Button pins | Type "pinout" into the terminal to find your pin numbers
-led = PWMLED(15)
-button = Button(7)
+show("Push button to take photograph")
 
-# Instructions
-os.system('clear')
-print('\n\n\n\n\n\033[1mPush button to take photograp')
-
-# Pulse LED and take photo when Button is pressed
+# Pulse the LED, and take a photo when the button is pressed
 led.pulse()
 button.when_pressed = take_photo
 
-# Loop
-pause()
+try:
+    pause()
+except KeyboardInterrupt:
+    pass

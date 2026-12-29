@@ -1,26 +1,16 @@
-#!/usr/bin/python
-import RPi.GPIO as GPIO
-import time
+#!/usr/bin/env python3
+"""Safely power down the Raspberry Pi when a momentary switch is pressed.
+
+Wire the switch between GPIO 7 (physical pin 26) and GND (physical pin 25).
+Needs to run as root: see shutdown-button.service.
+"""
 import subprocess
 
-# we will use the pin numbering to match the pins on the Pi, instead of the 
-# GPIO pin outs (makes it easier to keep track of things)
+from gpiozero import Button
 
-GPIO.setmode(GPIO.BOARD)  
+# BCM GPIO number. gpiozero turns on the internal pull-up resistor for us.
+BUTTON_PIN = 7
 
-# use the same pin that is used for the reset button (one button to rule them all!)
-GPIO.setup(26, GPIO.IN, pull_up_down = GPIO.PUD_UP)  
-
-oldButtonState1 = True
-
-while True:
-    #grab the current button state
-    buttonState1 = GPIO.input(26)
-
-    # check to see if button has been pushed
-    if buttonState1 != oldButtonState1 and buttonState1 == False:
-      subprocess.call("shutdown -h now", shell=True, 
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-      oldButtonState1 = buttonState1
-
-    time.sleep(.1)
+button = Button(BUTTON_PIN)
+button.wait_for_press()
+subprocess.run(["shutdown", "-h", "now"], check=True)

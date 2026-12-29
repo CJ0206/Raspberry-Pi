@@ -1,29 +1,34 @@
-#!/usr/bin/env python
-import RPi.GPIO as GPIO
+#!/usr/bin/env python3
+"""Pulse an LED using RPi.GPIO. Press Ctrl + C to exit.
+
+simple_LED_breathe.py does the same job with less code.
+"""
 import time
 
-GPIO.setwarnings(False)
+import RPi.GPIO as GPIO
 
-LedPin = 10
+# Physical pin number (BCM GPIO 15)
+LED_PIN = 10
 
-GPIO.setmode(GPIO.BOARD)       # Numbers pins by physical location
-GPIO.setup(LedPin, GPIO.OUT)   # Set pin mode as output
-GPIO.output(LedPin, GPIO.LOW)  # Set pin to low(0V)
+GPIO.setmode(GPIO.BOARD)
+GPIO.setup(LED_PIN, GPIO.OUT, initial=GPIO.LOW)
 
-p = GPIO.PWM(LedPin, 1000)     # set Frequece to 1KHz
-p.start(0)                     # Start PWM output, Duty Cycle = 0
+pwm = GPIO.PWM(LED_PIN, 1000)  # 1 kHz
+pwm.start(0)                   # Start with the LED off
 
 try:
-        while True:
-                for dc in range(0, 101, 5):   # Increase duty cycle: 0~100
-                        p.ChangeDutyCycle(dc)     # Change duty cycle
-                        time.sleep(0.05)
-                time.sleep(1)
-                for dc in range(100, -1, -5): # Decrease duty cycle: 100~0
-                        p.ChangeDutyCycle(dc)
-                        time.sleep(0.05)
-                time.sleep(1)
+    while True:
+        for duty_cycle in range(0, 101, 5):     # Fade in
+            pwm.ChangeDutyCycle(duty_cycle)
+            time.sleep(0.05)
+        time.sleep(1)
+        for duty_cycle in range(100, -1, -5):   # Fade out
+            pwm.ChangeDutyCycle(duty_cycle)
+            time.sleep(0.05)
+        time.sleep(1)
 except KeyboardInterrupt:
-        p.stop()
-        GPIO.output(LedPin, GPIO.HIGH)    # turn off all leds
-        GPIO.cleanup()
+    pass
+finally:
+    pwm.stop()
+    GPIO.output(LED_PIN, GPIO.LOW)  # LED off
+    GPIO.cleanup()

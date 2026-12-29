@@ -1,38 +1,30 @@
-#!/usr/bin/python
-import RPi.GPIO as GPIO
-import time
+#!/usr/bin/env python3
+"""Turn each relay on one by one, then turn them all off and exit."""
+from time import sleep
 
-GPIO.setmode(GPIO.BCM)
+from gpiozero import OutputDevice
 
-# Init list with pin numbers
-pinList = [2, 3, 4, 17]
+# BCM GPIO numbers wired to IN1, IN2, IN3 and IN4
+PINS = [2, 3, 4, 17]
 
-# Loop through pins and set mode state to 'low'
-for i in pinList:
-        GPIO.setup(i, GPIO.OUT)
-        GPIO.output(i, GPIO.HIGH)
+# Seconds to wait between steps
+SLEEP_TIME = 2
 
-# Time to sleep between operations in the main loop
-SleepTimeL = 2
+# These relay boards are "active low": the relay is on when the pin is low.
+# If your board works the other way round, change this to True.
+ACTIVE_HIGH = False
 
-# Main loop
+relays = [OutputDevice(pin, active_high=ACTIVE_HIGH) for pin in PINS]
+
 try:
-        GPIO.output(2, GPIO.LOW)
-        print "One"
-        time.sleep(SleepTimeL)
-        GPIO.output(3, GPIO.LOW)
-        print "Two"
-        time.sleep(SleepTimeL)
-        GPIO.output(4, GPIO.LOW)
-        print "Three"
-        time.sleep(SleepTimeL)
-        GPIO.output(17, GPIO.LOW)
-        print "Four"
-        time.sleep(SleepTimeL)
-        GPIO.cleanup()
-        print "Good bye!"
-
-# End program cleanly with a keyboard
+    for number, relay in enumerate(relays, start=1):
+        relay.on()
+        print(f"Relay {number} on")
+        sleep(SLEEP_TIME)
 except KeyboardInterrupt:
-        print "Good bye!"
-        GPIO.cleanup()
+    pass
+finally:
+    for relay in relays:
+        relay.off()
+        relay.close()
+    print("Goodbye!")

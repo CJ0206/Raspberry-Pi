@@ -1,12 +1,15 @@
-#!/usr/bin/env python
-from gpiozero import PWMLED
+#!/usr/bin/env python3
+"""Pulse an LED using gpiozero. Press Ctrl + C to exit."""
 from signal import pause
 
-# Set LED pin and for PWM
+from gpiozero import PWMLED
+
+# BCM GPIO 15 (physical pin 10)
 led = PWMLED(15)
 
-# Run PWM
 led.pulse()
 
-# Loop
-pause()
+try:
+    pause()
+except KeyboardInterrupt:
+    pass

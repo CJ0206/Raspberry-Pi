@@ -15,7 +15,15 @@ You can check if your controls are the same by running:
 ls /sys/class/backlight
 ```
 
-Which should return `10-0045`. Any other response will require the eblow code to be amended.
+This should return `10-0045`. If you see a different name, use it in place of `10-0045` in all of the code below.
+
+The scripts set the brightness to `100`. To see the highest value your screen accepts, run:
+
+```
+cat /sys/class/backlight/10-0045/max_brightness
+```
+
+You can use any number up to that in place of `100`.
 
 ---
 
@@ -147,7 +155,6 @@ Description=Daily screen-off timer
 
 [Timer]
 OnCalendar=23:00
-Persistent=true
 
 [Install]
 WantedBy=timers.target
@@ -157,6 +164,8 @@ Enable it:
 ```
 sudo systemctl enable --now screen_off.timer
 ```
+
+Don't add `Persistent=true` to this one. It runs a missed timer at the next boot, so if the Pi was off at 23:00 the screen could go dark when you turn it on in the morning.
 
 ### 🌅 8. Create the automated screen‑on script
 
@@ -199,7 +208,15 @@ sudo nano /etc/systemd/system/screen_on.timer
 
 Add:
 ```
-sudo nano /etc/systemd/system/screen_on.timer
+[Unit]
+Description=Daily screen-on timer
+
+[Timer]
+OnCalendar=07:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
 ```
 
 Enable and start it:
@@ -207,13 +224,25 @@ Enable and start it:
 sudo systemctl enable --now screen_on.timer
 ```
 
+### ✅ 11. Check the timers
+
+```
+systemctl list-timers 'screen_*'
+```
+
+Both timers should be listed with the time they will next run. The times use the Pi's time zone, which you can check with `timedatectl`.
+
+If you change a timer or service file later, reload it:
+```
+sudo systemctl daemon-reload
+sudo systemctl restart screen_off.timer screen_on.timer
+```
+
 ---
 
 ## 🎉 Done!
 You now have:
 
-screen_off.timer → turns brightness to 0 at 23:00
-
-screen_on.timer → restores brightness to 100 at 07:00
-
-Manual commands (`screenoff`, `screenon`) for instant control
+- `screen_off.timer` → turns brightness to 0 at 23:00
+- `screen_on.timer` → restores brightness to 100 at 07:00
+- Manual commands (`screenoff`, `screenon`) for instant control

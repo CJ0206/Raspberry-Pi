@@ -1,0 +1,10 @@
+[Unit]
+Description=Shut down when the GPIO button is pressed
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/shutdown.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

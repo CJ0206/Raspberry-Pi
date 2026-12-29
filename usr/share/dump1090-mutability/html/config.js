@@ -1,4 +1,6 @@
 // --------------------------------------------------------
+// For dump1090-mutability, which is no longer maintained.
+// Don't copy this file over dump1090-fa's config.js: the settings differ.
 //
 // This file is to configure the configurable settings.
 // Load this file before script.js file at gmap.html.
@@ -24,8 +26,8 @@ DefaultCenterLon = 9.0;
 DefaultZoomLvl   = 7;
 
 SiteShow    = true;           // true to show a center marker
-SiteLat     = #;            // position of the marker
-SiteLon     = #;
+SiteLat     = 45.0;           // position of the marker: put your own here
+SiteLon     = 9.0;
 SiteName    = "My Radar Site"; // tooltip of the marker
 
 

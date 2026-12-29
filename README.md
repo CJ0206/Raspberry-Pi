@@ -1,195 +1,268 @@
 # Raspberry Pi
-Just some useful codes and some I have written or installed for my Raspberry Pi.
+
+Guides, scripts and settings I have written or used on my Raspberry Pis.
+
+## Contents
+
+**Aircraft tracking (ADS-B)**
+* [Install dump1090-fa, 360Radar, and FR24](Install%20dump1090-FA,%20360Radar,%20and%20FR24.md)
+* [Update 360Radar, FR24 and dump1090](Update%20360radar%20feeder%20with%20dump1090-multability.md), including moving from dump1090-mutability
+
+**Screens**
+* [Turn a DSI screen on and off on a schedule](/scripts/Screen%20brightness%20toggle.md)
+* [Force HDMI](#force-hdmi)
+* [Disable screen sleep](#disable-screen-sleep)
+
+**GPIO projects**
+* [Power down with a momentary switch](#power-down-with-a-momentary-switch)
+* [Test a 4 channel relay](#test-a-4-channel-relay)
+* [Christmas photo booth](#christmas-photo-booth)
+* [Display GPIO pins](#display-gpio-pins)
+
+**Other**
+* [Install RPi-Monitor with Wi-Fi stats](Install%20rpi-monitor%20to%20show%20wifi%20stats.md)
+* [Add voice shutdown and reboot to AIY](#add-voice-shutdown-and-reboot-to-aiy)
+* [Clear terminal history](#clear-terminal-history)
+
+## Before you start
+
+* Bring your Pi up to date with `sudo apt update` and `sudo apt full-upgrade`.
+* The Python scripts need Python 3. Most use gpiozero, which you can install with `sudo apt install python3-gpiozero python3-lgpio`.
+* To save and close a file in `nano`, press Ctrl + X, then Y, then Enter.
 
 ---
-## [Force HDMI on the Raspberry Pi](/boot/config.txt)
+## Force HDMI
 
-When the raspberry pi boots without HDMI connected it automatically sets itself up to send video through composite, I wanted to change this as I only use a HDMI monitor so all I had to do was edit the config file.
+If a Raspberry Pi starts without a screen connected, it may not send any video over HDMI when you plug one in later. You can make it act as if a screen is always connected.
+
+#### Raspberry Pi OS Bookworm and newer
+
+These use the KMS graphics driver, which [ignores the old `hdmi_force_hotplug` setting](https://pip-assets.raspberrypi.com/categories/1259-audio-camera-and-display/documents/RP-004341-WP-2-Troubleshooting%20KMS%20HDMI%20output.pdf). Edit `cmdline.txt` instead:
+
+```
+sudo nano /boot/firmware/cmdline.txt
+```
+
+Add this to the end of the existing line, after a space. Everything in this file must stay on one line.
+
+```
+video=HDMI-A-1:1920x1080@60D
+```
+
+* `HDMI-A-1` is the first HDMI port. Use `HDMI-A-2` for the second port on a Pi 4 or 5.
+* `1920x1080@60` is the resolution and refresh rate. Choose one that your screen supports.
+* `D` makes the Pi treat the screen as connected.
+
+Then reboot:
+
+```
+sudo reboot
+```
+
+#### Older releases
+
+Edit `config.txt`:
 
 ```
 sudo nano /boot/config.txt
 ```
 
-and uncomment the following lines
+and uncomment or add these lines:
 
 ```
-# uncomment if hdmi display is not detected and composite is being output
 hdmi_force_hotplug=1
-
-# uncomment to force a specific HDMI mode (this will force VGA)
 hdmi_group=1
 hdmi_mode=5
-
-# uncomment to force a HDMI mode rather than DVI. This can make audio work in
-# DMT (computer monitor) modes
 hdmi_drive=2
 ```
 
-I changed hdmi_mode=5 to force 1080, you can change the resolution by referring to the documentation at [RaspberryPi.org](https://www.raspberrypi.org/documentation/configuration/config-txt/video.md)
+Mode 5 is 1080i. Use `hdmi_mode=16` for 1080p at 60 Hz. The other options are in the [legacy config.txt documentation](https://www.raspberrypi.com/documentation/computers/legacy_config_txt.html), and [my old file is here](/boot/config.txt) as an example.
 
 ---
-## [Powering down a RaspberryPi using a momentary switch](/scripts/shutdown.py)
-
-This code will safely power down your Raspberry Pi using a momentary switch.
-
-#### Required Hardware
-* [Rasberry Pi B v1.2](https://www.amazon.co.uk/Raspberry-Pi-Model-512MB-RAM/dp/B008PT4GGC)
-* [Momentary Switch](https://www.amazon.co.uk/dp/B016YIYAH0/ref=wl_it_dp_o_pC_nS_ttl?_encoding=UTF8&colid=1VFE04IJ9AZ9T&coliid=I1Q0O4MYQDCNC2)
-
-#### Prepairing Hardware
-Plug the momentary switch into GPIO 7, Pin 26 and GND, Pin 25
-
-![GPIO Pin Out](http://elinux.org/images/8/80/Pi-GPIO-header-26-sm.png)
-
-#### Step 1
-Before we get into the code you will need to make sure you have the latest software installed by running the following scripts:
-
-```
-sudo apt-get update
-sudo apt-get upgrade
-
-```
-
-#### Step 2
-Next you will need to create the shutdown scrypt, first open the editor:
-
-```
-sudo nano shutdown.py
-
-```
-Next paste the [shutdown.py](/scripts/shutdown.py) scrypt into the file. Press Ctrl + C, Y, and enter to save the scrypt.
-
-#### Step 3
-Next we want to run the file at start up by running 
-
-```
-sudo nano /etc/rc.local
-
-```
-
-and pasting the following code before 'exit 0'
-
-```
-sudo python /home/pi/shutdown.py &
-
-```
-Press Ctrl + C, Y, and enter to save the scrypt.
-
-#### Step 4
-
-Reboot your Pi and everything should work.
-
-```
-sudo shutdown -r now
-
-```
-
----
-## [Relay testing with Raspberry Pi](/scripts/4%20Channel%20Relay/)
-
-These codes are written to test a four channel relay with a Raspberry Pi.
-
-#### Hardware I used
-* [Rasberry Pi B v1.2](https://www.amazon.co.uk/Raspberry-Pi-Model-512MB-RAM/dp/B008PT4GGC) 
-* [4 channel relay](http://www.ebay.co.uk/itm/-/222433474124?roken=cUgayN)
-* [Jumper cables](http://www.ebay.co.uk/itm/-/182307853751?roken=cUgayN)
-
-#### Wiring Raspberry Pi A and B
-* VCC to 5v
-* IN1 to GPIO(2)
-* IN2 to GPIO(3)
-* IN3 to GPIO(4)
-* IN4 to GPIO(17)
-* GND to GND
-
-![GPIO Pin Out](http://elinux.org/images/8/80/Pi-GPIO-header-26-sm.png)
-
-#### Increase/Decrease Speed of Testing
-You can increase or decrease the speed of each of these programs by changing the following line to the number of seconds you want before each step:
-
-```
-SleepTimeL = *
-
-```
-
-#### [RelayTest1.py](/scripts/4%20Channel%20Relay/RelayTest1.py)
-The first file will count through each of the relays one by one, before turning them off and exiting.
-
-#### [RelayTest2.py](/scripts/4%20Channel%20Relay/RelayTest2.py)
-The second file will run through the relays turning them on and off one by one, to exit the program hold 'Ctrl + C'
-
-#### [RelayTest3.py](/scripts/4%20Channel%20Relay/RelayTest3.py)
-The last file will turn the relays on and off together, to exit the program hold 'Ctrl + C'
-
 ## Disable screen sleep
-Edit lightdm
+
+On Raspberry Pi OS with desktop, run:
+
+```
+sudo raspi-config
+```
+
+Choose **Display Options**, then **Screen Blanking**, then **No**, and reboot.
+
+On older releases without that option, edit the LightDM settings:
+
 ```
 sudo nano /etc/lightdm/lightdm.conf
 ```
-Look for the line starts “xserver-command” and modify as below:
+
+In the `[Seat:*]` section, find the line that starts `#xserver-command` and change it to:
+
 ```
 xserver-command=X -s 0 -dpms
 ```
-Reboot the system.
-```
-sudo reboot
-```
 
+Then reboot. This only works on desktops that use X11, not Wayland.
 
 ---
-## [Add voice shutdown and reboot to AIY](aiyprojects-raspbian/src/action.py)
-Update the code in the link above using:
-```
-sudo nano ~/voice-recognizer-raspi/src/action.py
+## Power down with a momentary switch
+
+[shutdown.py](/scripts/shutdown.py) safely powers down your Raspberry Pi when you press a button.
+
+#### Hardware
+* A Raspberry Pi. I used a [Model B v1.2](https://www.amazon.co.uk/Raspberry-Pi-Model-512MB-RAM/dp/B008PT4GGC)
+* A [momentary switch](https://www.amazon.co.uk/dp/B016YIYAH0)
+
+Connect the switch between GPIO 7 (pin 26) and GND (pin 25). These are the same pins on 26-pin and 40-pin models. GPIO 7 is also used by SPI, so choose another pin if you have SPI turned on.
+
+![GPIO pin out](https://elinux.org/images/8/80/Pi-GPIO-header-26-sm.png)
+
+#### Install
+
+Download the script and its service:
 
 ```
-Restart the voice recogniser service:
+sudo apt install python3-gpiozero python3-lgpio
+sudo wget -O /usr/local/bin/shutdown.py https://raw.githubusercontent.com/CJ0206/Raspberry-Pi/master/scripts/shutdown.py
+sudo wget -O /etc/systemd/system/shutdown-button.service https://raw.githubusercontent.com/CJ0206/Raspberry-Pi/master/scripts/shutdown-button.service
 ```
-sudo systemctl restart voice-recognizer.service
+
+Start it now and at every boot:
 
 ```
+sudo systemctl daemon-reload
+sudo systemctl enable --now shutdown-button.service
+```
+
+Check it is running:
+
+```
+systemctl status shutdown-button.service
+```
+
+If you used my older instructions, also remove the `shutdown.py` line from `/etc/rc.local`.
+
+#### Without a script
+
+Raspberry Pi OS can do this by itself. Add this line to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases) and reboot:
+
+```
+dtoverlay=gpio-shutdown,gpio_pin=7
+```
+
+If you connect the switch to GPIO 3 (pin 5) and GND (pin 6) and use `dtoverlay=gpio-shutdown` instead, the same button also turns the Pi back on. You can't do that while using GPIO 3 for the relays below.
+
+---
+## Test a 4 channel relay
+
+[These scripts](/scripts/4%20Channel%20Relay/) test a four channel relay board. Disconnect anything you have wired to the relays first, as they switch on and off quickly.
+
+#### Hardware
+* A Raspberry Pi. I used a [Model B v1.2](https://www.amazon.co.uk/Raspberry-Pi-Model-512MB-RAM/dp/B008PT4GGC)
+* [4 channel relay](https://www.ebay.co.uk/itm/222433474124)
+* [Jumper cables](https://www.ebay.co.uk/itm/182307853751)
+
+#### Wiring
+
+| Relay board | Raspberry Pi |
+| --- | --- |
+| VCC | 5V (pin 2) |
+| GND | GND (pin 6) |
+| IN1 | GPIO 2 (pin 3) |
+| IN2 | GPIO 3 (pin 5) |
+| IN3 | GPIO 4 (pin 7) |
+| IN4 | GPIO 17 (pin 11) |
+
+![GPIO pin out](https://elinux.org/images/8/80/Pi-GPIO-header-26-sm.png)
+
+#### Scripts
+
+| Script | What it does |
+| --- | --- |
+| [RelayTest1.py](/scripts/4%20Channel%20Relay/RelayTest1.py) | Turns the relays on one by one, then turns them all off and exits |
+| [RelayTest2.py](/scripts/4%20Channel%20Relay/RelayTest2.py) | Runs through the relays one by one until you press Ctrl + C |
+| [RelayTest3.py](/scripts/4%20Channel%20Relay/RelayTest3.py) | Turns all the relays on and off together until you press Ctrl + C |
+
+Run one with:
+
+```
+python3 RelayTest1.py
+```
+
+To change the speed, edit `SLEEP_TIME`, which is the number of seconds between steps. If your relays are on when they should be off, change `ACTIVE_HIGH` to `True`.
+
+---
+## Christmas photo booth
+
+[These scripts](/Christmas%20booth/) take a photo with a USB webcam when you press a button.
+
+Connect a button between GPIO 7 (pin 26) and GND. Connect an LED, with a resistor of around 330 ohms, between GPIO 15 (pin 10) and GND.
+
+```
+sudo apt install fswebcam python3-gpiozero python3-lgpio python3-pil
+python3 booth.py
+```
+
+| Script | What it does |
+| --- | --- |
+| [booth.py](/Christmas%20booth/booth.py) | The full booth: pulsing LED, countdown, photo and preview |
+| [simple_button.py](/Christmas%20booth/simple_button.py) | Just the button, using gpiozero |
+| [complex_button.py](/Christmas%20booth/complex_button.py) | Just the button, using RPi.GPIO |
+| [simple_LED_breathe.py](/Christmas%20booth/simple_LED_breathe.py) | Just the LED, using gpiozero |
+| [complex_LED_breathe.py](/Christmas%20booth/complex_LED_breathe.py) | Just the LED, using RPi.GPIO |
+
+Photos are saved in the `webcam` folder in your home folder. To add a frame, put a 640x480 transparent PNG called `christmas.png` in the same folder as the script.
+
+RPi.GPIO doesn't work on a Raspberry Pi 5. To run the two "complex" scripts on one, replace it with `sudo apt install python3-rpi-lgpio`.
+
+The booth is shared under a [Creative Commons BY-NC-SA 4.0 licence](/Christmas%20booth/copyright.md).
 
 ---
 ## Display GPIO pins
-To see the pin out of your Raspberry Pi
-```
-pinout
+
+To see the pin out of your Raspberry Pi:
 
 ```
-By default, if stdout is a console that supports color, ANSI codes will be used to produce color output. Output can be forced to be monochrome:
+pinout
+```
+
+For plain text without colours:
+
 ```
 pinout --monochrome
 ```
-To manually specify the revision of Pi you want to query, use ```--revision```. To find the revision code you need you can [click here](https://elinux.org/RPi_HardwareHistory):
+
+To see a different model, give its [revision code](https://elinux.org/RPi_HardwareHistory):
+
 ```
 pinout -r 000d
 ```
 
+If the command isn't found, install it with `sudo apt install python3-gpiozero`.
+
+---
+## Add voice shutdown and reboot to AIY
+
+This is for the original 2017 Google AIY Voice Kit software. Later versions don't use this file.
+
+Update [action.py](aiyprojects-raspbian/src/action.py) on your Pi:
+
+```
+sudo nano ~/voice-recognizer-raspi/src/action.py
+```
+
+Restart the voice recogniser service:
+
+```
+sudo systemctl restart voice-recognizer.service
+```
+
+Then say "pi power off" or "pi reboot".
+
 ---
 ## Clear terminal history
-To clear the terminal history:
-```
-history -c
-```
 
----
-## [Install rpi-monitor with wifi stats](Install%20rpi-monitor%20to%20show%20wifi%20stats.md)
-
-
----
-## [Install dump1090-FA, 360Radar, and FR24](Install%20dump1090-FA,%20360Radar,%20and%20FR24.md)
-
----
-## [Update/Install 360Radar, FR24 and drump1090-multability](Update%20360radar%20feeder%20with%20dump1090-multability.md)
-
----
-## [Raspberry Pi DSI Backlight Control](/scripts/Screen%20brightness%20toggle.md)
-Automated & Manual Brightness Scheduling (Debian Trixie)
-
-This project provides scripts and systemd timers to automatically turn a DSI‑connected display **off at night** and **on in the morning**, plus manual toggle scripts and optional shell shortcuts.
-
-Designed for Raspberry Pi OS (Debian Trixie) using a DSI panel exposed at:
+To clear the history in this terminal and the saved history file:
 
 ```
-/sys/class/backlight/10-0045/brightness
+history -c && history -w
 ```
